@@ -4,11 +4,13 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, T
 import Button from "../components/Button";
 import Container from "../components/Container";
 import TextField from "../components/TextField";
+import * as Speech from 'expo-speech';
 
 export default function Index() {
   const [response, setResponse] = useState("");
   const [value, setValue] = useState("");
   const [isLoading, setisLoading] = useState(false);
+  const [isReading, setisReading] = useState(false);
 
   const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 
@@ -28,7 +30,7 @@ export default function Index() {
 
       const res = await ai.models.generateContent({
         model: "gemini-2.0-flash",
-        contents: pregunta,
+        contents: `Responde siempre en español: ${pregunta}`,
       });
 
       if (res.text != undefined) {
@@ -46,6 +48,18 @@ export default function Index() {
 
   const handleSubmit = () => {
     consultarGemini(value);
+  };
+
+  const readResponse = () => {
+    setisReading(true);
+    Speech.speak(response, {
+      language: 'es-MX',
+      onDone: () => setisReading(false),
+      onError: () => {
+        Alert.alert("Error", "No se pudo leer la respuesta en voz alta.");
+        setisReading(false);
+      },
+    });
   };
 
   return (
@@ -75,6 +89,20 @@ export default function Index() {
           isLoading={isLoading}
           disabled={isLoading || !value.trim()}
         />
+
+        {response ? (
+          <View className="mt-5">
+            <Button
+              title="Leer mensaje"
+              loadingText="Leyendo..."
+              onPress={readResponse}
+              disabled={isReading}
+              isLoading={isReading}
+              icon="volume-high-outline"
+              fullWidth={false}
+            />
+          </View>
+        ) : null}
 
         {isLoading && (
           <View className="my-5">
